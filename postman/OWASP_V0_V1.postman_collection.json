@@ -1,9 +1,35 @@
 {
   "info": {
-    "name": "OWASP 5 nhóm – cùng request V0/V1",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Chỉ localhost với fixture cố định. Gửi cùng request trước và sau khi đổi source DemoMode.java. Không dùng hệ thống thật."
+    "name": "OWASP 2025 - JSON business demo V0/V1",
+    "description": "Localhost-only synthetic teaching lab. Same JSON in V0 and V1; reset data explicitly before comparing.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "expected_A01",
+      "value": "V0"
+    },
+    {
+      "key": "expected_A04",
+      "value": "V0"
+    },
+    {
+      "key": "expected_A05",
+      "value": "V0"
+    },
+    {
+      "key": "expected_A07",
+      "value": "V0"
+    },
+    {
+      "key": "expected_A10",
+      "value": "V0"
+    }
+  ],
   "item": [
     {
       "name": "00 - Kiểm tra V0/V1",
@@ -12,12 +38,20 @@
         "header": [
           {
             "key": "X-Lab-Demo",
-            "value": "fixed-fixture",
-            "type": "text"
+            "value": "fixed-fixture"
           }
         ],
-        "url": "http://127.0.0.1:8080/lab/modes",
-        "description": "Xem phiên bản đang chạy từng nhóm."
+        "url": {
+          "raw": "{{baseUrl}}/lab/modes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lab",
+            "modes"
+          ]
+        },
+        "description": ""
       },
       "event": [
         {
@@ -25,59 +59,53 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "const j = pm.response.json();",
-              "[\"A01\",\"A04\",\"A05\",\"A07\",\"A10\"].forEach(g => pm.test(g + \" đúng phiên bản dự kiến\", () => pm.expect(j[g]).to.eql(pm.collectionVariables.get(\"expected_\" + g))));"
+              "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+              "const b=pm.response.json();",
+              "pm.test(\"A01\",()=>pm.expect(b.A01 === pm.collectionVariables.get(\"expected_A01\")).to.eql(true));",
+              "pm.test(\"A04\",()=>pm.expect(b.A04 === pm.collectionVariables.get(\"expected_A04\")).to.eql(true));",
+              "pm.test(\"A05\",()=>pm.expect(b.A05 === pm.collectionVariables.get(\"expected_A05\")).to.eql(true));",
+              "pm.test(\"A07\",()=>pm.expect(b.A07 === pm.collectionVariables.get(\"expected_A07\")).to.eql(true));",
+              "pm.test(\"A10\",()=>pm.expect(b.A10 === pm.collectionVariables.get(\"expected_A10\")).to.eql(true));"
             ]
           }
         }
       ]
     },
     {
-      "name": "A01 - Access Control",
+      "name": "Reset all",
       "request": {
         "method": "POST",
         "header": [
           {
             "key": "X-Lab-Demo",
-            "value": "fixed-fixture",
-            "type": "text"
-          }
-        ],
-        "url": "http://127.0.0.1:8080/lab/a01",
-        "description": "Policy fixture, không phải chức năng admin thật."
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const j = pm.response.json();",
-              "const v1 = j.version === \"V1\";",
-              "pm.test(\"Khớp phiên bản dự kiến (A01)\", () => pm.expect(j.version).to.eql(pm.collectionVariables.get(\"expected_A01\")));",
-              "pm.test(\"Version hợp lệ\", () => pm.expect([\"V0\", \"V1\"]).to.include(j.version));",
-              "pm.test(\"Kết quả đúng với \" + j.version, () => { pm.expect(pm.response.code).to.eql(v1 ? 403 : 200); pm.expect(j.decision).to.eql(v1 ? \"DENY\" : \"ALLOW\"); });",
-              "pm.test(\"Dữ liệu báo cáo thật từ fixture H2\", () => { pm.expect(j.roleChecked).to.eql(v1); pm.expect(j.rowsReturned).to.eql(v1 ? 0 : 2); pm.expect(j.reportRows.map(r=>r.invoiceId)).to.eql(v1 ? [] : [101,102]); });",
-              "console.log(j.version, pm.response.code, j);"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "A04 - Cryptographic Failures",
-      "request": {
-        "method": "POST",
-        "header": [
+            "value": "fixed-fixture"
+          },
           {
-            "key": "X-Lab-Demo",
-            "value": "fixed-fixture",
-            "type": "text"
+            "key": "Content-Type",
+            "value": "application/json"
           }
         ],
-        "url": "http://127.0.0.1:8080/lab/a04",
-        "description": "Băm thật cùng chuỗi giả cố định. Response hiển thị hash1 và hash2 để đối chiếu; không phải mật khẩu thật."
+        "url": {
+          "raw": "{{baseUrl}}/api/demo/reset",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "demo",
+            "reset"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scope\": \"all\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Reset synthetic data without changing mode."
       },
       "event": [
         {
@@ -85,143 +113,1195 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "const j = pm.response.json();",
-              "const v1 = j.version === \"V1\";",
-              "pm.test(\"Khớp phiên bản dự kiến (A04)\", () => pm.expect(j.version).to.eql(pm.collectionVariables.get(\"expected_A04\")));",
-              "pm.test(\"Version hợp lệ\", () => pm.expect([\"V0\", \"V1\"]).to.include(j.version));",
-              "pm.test(\"Kết quả đúng với \" + j.version, () => { pm.expect(pm.response.code).to.eql(200); pm.expect(j.sameSampleEqual).to.eql(!v1); pm.expect(j.verified).to.eql(true); });",
-              "pm.test(\"Thuật toán, salt và sai mẫu\", () => { pm.expect(j.algorithm).to.eql(v1 ? \"Argon2id\" : \"SHA-256\"); pm.expect(j.salt).to.eql(v1); pm.expect(j.wrongSampleRejected).to.eql(true); });",
-              "pm.test(\"Đối chiếu hash thực tế\", () => { pm.expect(j.sample).to.eql(\"synthetic-demo-sample\"); pm.expect(j.hash1 === j.hash2).to.eql(!v1); pm.expect((v1 ? /^\\$argon2id\\$/ : /^[0-9a-f]{64}$/).test(j.hash1)).to.eql(true); pm.expect((v1 ? /^\\$argon2id\\$/ : /^[0-9a-f]{64}$/).test(j.hash2)).to.eql(true); });",
-              "console.log(j.version, pm.response.code, j);"
+              "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+              "const b=pm.response.json();",
+              "pm.test(\"Reset scope\",()=>pm.expect(b.reset === \"all\").to.eql(true));"
             ]
           }
         }
       ]
     },
     {
-      "name": "A05 - Injection boundary",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "X-Lab-Demo",
-            "value": "fixed-fixture",
-            "type": "text"
-          }
-        ],
-        "url": "http://127.0.0.1:8080/lab/a05",
-        "description": "Truy vấn H2 cố định; không có dữ liệu SQL từ request."
-      },
-      "event": [
+      "name": "Demo 1 - A04 Cryptographic Failures",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const j = pm.response.json();",
-              "const v1 = j.version === \"V1\";",
-              "pm.test(\"Khớp phiên bản dự kiến (A05)\", () => pm.expect(j.version).to.eql(pm.collectionVariables.get(\"expected_A05\")));",
-              "pm.test(\"Version hợp lệ\", () => pm.expect([\"V0\", \"V1\"]).to.include(j.version));",
-              "pm.test(\"Kết quả đúng với \" + j.version, () => { pm.expect(pm.response.code).to.eql(v1 ? 200 : 500); if(v1) pm.expect(j.id).to.eql(202); else pm.expect(j.result).to.eql(\"FIXED_QUERY_ERROR\"); });",
-              "pm.test(\"Đối chiếu truy vấn và bản ghi\", () => { pm.expect(j.fixture.id).to.eql(202); pm.expect(j.fixture.name).to.eql(\"O'Brien service\"); if (v1) { pm.expect(j.query).to.eql(\"SELECT id,name FROM fees WHERE name = ?\"); pm.expect(j.parameters).to.eql([j.fixture.name]); pm.expect(j.row.id).to.eql(j.fixture.id); pm.expect(j.row.name).to.eql(j.fixture.name); } else { pm.expect(j.parameters).to.eql([]); pm.expect(j.sqlState).to.eql(\"42000\"); } });",
-              "console.log(j.version, pm.response.code, j);"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "A07 - Session lifecycle",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "X-Lab-Demo",
-            "value": "fixed-fixture",
-            "type": "text"
-          }
-        ],
-        "url": "http://127.0.0.1:8080/lab/a07",
-        "description": "Session thực không xác thực người dùng; luôn dọn dẹp."
-      },
-      "event": [
+          "name": "Reset auth",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "reset"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": \"auth\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Reset synthetic data without changing mode."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Reset scope\",()=>pm.expect(b.reset === \"auth\").to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const j = pm.response.json();",
-              "const v1 = j.version === \"V1\";",
-              "pm.test(\"Khớp phiên bản dự kiến (A07)\", () => pm.expect(j.version).to.eql(pm.collectionVariables.get(\"expected_A07\")));",
-              "pm.test(\"Version hợp lệ\", () => pm.expect([\"V0\", \"V1\"]).to.include(j.version));",
-              "pm.test(\"Kết quả đúng với \" + j.version, () => { pm.expect(pm.response.code).to.eql(200); pm.expect(j.rotated).to.eql(v1); pm.expect(j.invalidated).to.eql(true); });",
-              "pm.test(\"Phiên tượng trưng S0/S1\", () => { pm.expect(j.before).to.eql(\"S0\"); pm.expect(j.after).to.eql(v1 ? \"S1\" : \"S0\"); });",
-              "pm.test(\"ID thực của session lab đã hủy\", () => { pm.expect(typeof j.sessionIdBefore).to.eql(\"string\"); pm.expect(j.sessionIdBefore.length>0).to.eql(true); pm.expect(j.sessionIdAfter.length>0).to.eql(true); pm.expect(j.sessionIdBefore === j.sessionIdAfter).to.eql(!v1); pm.expect(j.display).to.eql(\"RETIRED_LAB_IDS_ONLY\"); });",
-              "console.log(j.version, pm.response.code, j);"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "A10 - Transaction rollback",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "X-Lab-Demo",
-            "value": "fixed-fixture",
-            "type": "text"
-          }
-        ],
-        "url": "http://127.0.0.1:8080/lab/a10",
-        "description": "Lỗi cố định và DB H2 tạm; HTTP 503 đúng cho cả hai phiên bản."
-      },
-      "event": [
+          "name": "Register user01",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user01\",\n  \"password\": \"Example123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Body > raw > JSON. Both accounts use the same synthetic password."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(201));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A04\")).to.eql(true));",
+                  "pm.test(\"Stored\",()=>pm.expect(b.stored && b.username === \"user01\" && b.role === \"RESIDENT\").to.eql(true));",
+                  "pm.test(\"Algorithm and salt\",()=>pm.expect(b.algorithm === ((pm.collectionVariables.get(\"expected_A04\") === \"V1\") ? \"Argon2id\" : \"SHA-256\") && b.salt === (pm.collectionVariables.get(\"expected_A04\") === \"V1\")).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const j = pm.response.json();",
-              "const v1 = j.version === \"V1\";",
-              "pm.test(\"Khớp phiên bản dự kiến (A10)\", () => pm.expect(j.version).to.eql(pm.collectionVariables.get(\"expected_A10\")));",
-              "pm.test(\"Version hợp lệ\", () => pm.expect([\"V0\", \"V1\"]).to.include(j.version));",
-              "pm.test(\"Kết quả đúng với \" + j.version, () => { pm.expect(pm.response.code).to.eql(503); pm.expect(j.total).to.eql(v1 ? 1500 : 1400); pm.expect(j.rolledBack).to.eql(v1); });",
-              "pm.test(\"Số dư và ledger\", () => { pm.expect(j.a).to.eql(v1 ? 1000 : 900); pm.expect(j.b).to.eql(500); pm.expect(j.ledger).to.eql(0); });",
-              "pm.test(\"Snapshot từng bước từ H2\", () => { pm.expect(j.before.total).to.eql(1500); pm.expect(j.afterDebit.a).to.eql(900); pm.expect(j.afterDebit.total).to.eql(1400); pm.expect(j.afterFailure.a).to.eql(v1 ? 1000 : 900); pm.expect(j.afterFailure.total).to.eql(v1 ? 1500 : 1400); pm.expect(j.afterFailure.ledger).to.eql(0); pm.expect(j.autoCommitAtDebit).to.eql(!v1); pm.expect(j.failureStep).to.eql(\"AFTER_DEBIT_BEFORE_CREDIT\"); });",
-              "console.log(j.version, pm.response.code, j);"
-            ]
-          }
+          "name": "Register user02",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user02\",\n  \"password\": \"Example123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Body > raw > JSON. Both accounts use the same synthetic password."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(201));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A04\")).to.eql(true));",
+                  "pm.test(\"Stored\",()=>pm.expect(b.stored && b.username === \"user02\" && b.role === \"RESIDENT\").to.eql(true));",
+                  "pm.test(\"Algorithm and salt\",()=>pm.expect(b.algorithm === ((pm.collectionVariables.get(\"expected_A04\") === \"V1\") ? \"Argon2id\" : \"SHA-256\") && b.salt === (pm.collectionVariables.get(\"expected_A04\") === \"V1\")).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Compare stored hashes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/hash-comparison",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "hash-comparison"
+              ]
+            },
+            "description": "Compare actual stored hashes. Run LabDbInspect locally to view full synthetic hashes."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A04\")).to.eql(true));",
+                  "pm.test(\"Stored rows and equality\",()=>pm.expect(b.storedRows === 2 && b.accounts.length === 2 && b.sameSampleEqual === !(pm.collectionVariables.get(\"expected_A04\") === \"V1\")).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify correct password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user01\",\n  \"password\": \"Example123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Synthetic accounts only. Cookies managed by Postman."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A07\")).to.eql(true));",
+                  "pm.test(\"Authentication\",()=>pm.expect(b.authenticated === true).to.eql(true));",
+                  "pm.test(\"Verified / rotation\",()=>pm.expect(b.verified && b.username === \"user01\" && b.rotated === (pm.collectionVariables.get(\"expected_A07\") === \"V1\")).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject wrong password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user01\",\n  \"password\": \"WrongExample123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Synthetic accounts only. Cookies managed by Postman."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(401));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A07\")).to.eql(true));",
+                  "pm.test(\"Authentication\",()=>pm.expect(b.authenticated === false).to.eql(true));"
+                ]
+              }
+            }
+          ]
         }
       ]
-    }
-  ],
-  "variable": [
-    {
-      "key": "expected_A01",
-      "value": "V0",
-      "type": "string"
     },
     {
-      "key": "expected_A04",
-      "value": "V0",
-      "type": "string"
+      "name": "Demo 1 - A07 Session lifecycle",
+      "item": [
+        {
+          "name": "Start pre-login session",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/session",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "session"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Anonymous S0\",()=>pm.expect(!b.authenticated && b.stage === \"S0\").to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login user01",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user01\",\n  \"password\": \"Example123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Synthetic accounts only. Cookies managed by Postman."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A07\")).to.eql(true));",
+                  "pm.test(\"Authentication\",()=>pm.expect(b.authenticated === true).to.eql(true));",
+                  "pm.test(\"Verified / rotation\",()=>pm.expect(b.verified && b.username === \"user01\" && b.rotated === (pm.collectionVariables.get(\"expected_A07\") === \"V1\")).to.eql(true));",
+                  "pm.test(\"Pre-login session\",()=>pm.expect(b.hadPreLoginSession === true).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current account",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Authentication\",()=>pm.expect(b.authenticated === true).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Invalidated\",()=>pm.expect(b.invalidated && !b.authenticated).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current account after logout",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(401));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Authentication\",()=>pm.expect(b.authenticated === false).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     },
     {
-      "key": "expected_A05",
-      "value": "V0",
-      "type": "string"
+      "name": "Demo 2 - A01 Access Control",
+      "item": [
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Invalidated\",()=>pm.expect(b.invalidated && !b.authenticated).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports as NONE",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "reports"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(401));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A01\")).to.eql(true));",
+                  "pm.test(\"Server-side role\",()=>pm.expect(b.role === \"NONE\" && b.roleChecked === (pm.collectionVariables.get(\"expected_A01\") === \"V1\")).to.eql(true));",
+                  "pm.test(\"Decision and rows\",()=>pm.expect(b.decision === \"DENY\" && b.rowsReturned === 0).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login resident",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"resident01\",\n  \"password\": \"Example123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Synthetic accounts only. Cookies managed by Postman."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A07\")).to.eql(true));",
+                  "pm.test(\"Authentication\",()=>pm.expect(b.authenticated === true).to.eql(true));",
+                  "pm.test(\"Verified / rotation\",()=>pm.expect(b.verified && b.username === \"resident01\" && b.rotated === (pm.collectionVariables.get(\"expected_A07\") === \"V1\")).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports as RESIDENT",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "reports"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status((pm.collectionVariables.get(\"expected_A01\") === \"V1\") ? 403 : 200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A01\")).to.eql(true));",
+                  "pm.test(\"Server-side role\",()=>pm.expect(b.role === \"RESIDENT\" && b.roleChecked === (pm.collectionVariables.get(\"expected_A01\") === \"V1\")).to.eql(true));",
+                  "pm.test(\"Decision and rows\",()=>pm.expect((pm.collectionVariables.get(\"expected_A01\") === \"V1\") ? b.decision === \"DENY\" && b.rowsReturned === 0 : b.decision === \"ALLOW\" && b.rowsReturned === 2).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Invalidated\",()=>pm.expect(b.invalidated && !b.authenticated).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin01\",\n  \"password\": \"Example123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Synthetic accounts only. Cookies managed by Postman."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A07\")).to.eql(true));",
+                  "pm.test(\"Authentication\",()=>pm.expect(b.authenticated === true).to.eql(true));",
+                  "pm.test(\"Verified / rotation\",()=>pm.expect(b.verified && b.username === \"admin01\" && b.rotated === (pm.collectionVariables.get(\"expected_A07\") === \"V1\")).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports as ADMIN",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "reports"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A01\")).to.eql(true));",
+                  "pm.test(\"Server-side role\",()=>pm.expect(b.role === \"ADMIN\" && b.roleChecked === (pm.collectionVariables.get(\"expected_A01\") === \"V1\")).to.eql(true));",
+                  "pm.test(\"Decision and rows\",()=>pm.expect(b.decision === \"ALLOW\" && b.rowsReturned === 2).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Invalidated\",()=>pm.expect(b.invalidated && !b.authenticated).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     },
     {
-      "key": "expected_A07",
-      "value": "V0",
-      "type": "string"
+      "name": "Demo 2 - A05 Injection boundary",
+      "item": [
+        {
+          "name": "Search fee name",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fees/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fees",
+                "search"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"O'Brien service\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Fixed malformed SQL demonstration in V0; parameter binding in V1."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status((pm.collectionVariables.get(\"expected_A05\") === \"V1\") ? 200 : 500));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A05\")).to.eql(true));",
+                  "pm.test(\"Query result\",()=>pm.expect((pm.collectionVariables.get(\"expected_A05\") === \"V1\") ? b.result === \"EXACT_MATCH\" && b.row.id === 202 && b.parameters[0] === \"O'Brien service\" : b.result === \"FIXED_QUERY_ERROR\" && !!b.sqlState).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Normal name control",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fees/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fees",
+                "search"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Parking service\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A05\")).to.eql(true));",
+                  "pm.test(\"Exact row\",()=>pm.expect(b.row.id === 203).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     },
     {
-      "key": "expected_A10",
-      "value": "V0",
-      "type": "string"
+      "name": "Demo 3 - A10 Transaction rollback",
+      "item": [
+        {
+          "name": "Reset accounts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "reset"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": \"accounts\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Reset synthetic data without changing mode."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Reset scope\",()=>pm.expect(b.reset === \"accounts\").to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Account A before",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "1"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Baseline\",()=>pm.expect(b.balance === 1000 && b.snapshot.total === 1500).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Transfer 100",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountId\": 1,\n  \"toAccountId\": 2,\n  \"amount\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(503));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Version\",()=>pm.expect(b.version === pm.collectionVariables.get(\"expected_A10\")).to.eql(true));",
+                  "pm.test(\"Controlled fault\",()=>pm.expect(b.fixtureFailure && b.before.total === 1500 && b.afterDebit.total === 1400).to.eql(true));",
+                  "pm.test(\"Rollback\",()=>pm.expect(b.rolledBack === (pm.collectionVariables.get(\"expected_A10\") === \"V1\") && b.autoCommitAtDebit === !(pm.collectionVariables.get(\"expected_A10\") === \"V1\") && b.afterFailure.total === ((pm.collectionVariables.get(\"expected_A10\") === \"V1\") ? 1500 : 1400)).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Account A after",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Lab-Demo",
+                "value": "fixed-fixture"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "1"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status\",()=>pm.response.to.have.status(200));",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Persistent balance\",()=>pm.expect(b.balance === ((pm.collectionVariables.get(\"expected_A10\") === \"V1\") ? 1000 : 900) && b.snapshot.total === ((pm.collectionVariables.get(\"expected_A10\") === \"V1\") ? 1500 : 1400)).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

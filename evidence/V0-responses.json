@@ -1,0 +1,106 @@
+{
+  "A04_COMPARE": {
+    "version": "V0",
+    "accounts": [
+      {
+        "algorithm": "SHA-256",
+        "username": "user01"
+      },
+      {
+        "algorithm": "SHA-256",
+        "username": "user02"
+      }
+    ],
+    "storedRows": 2,
+    "sameSampleEqual": true
+  },
+  "A07_LOGIN": {
+    "hadPreLoginSession": true,
+    "after": "S0",
+    "verified": true,
+    "role": "RESIDENT",
+    "version": "V0",
+    "rotated": false,
+    "username": "user01",
+    "before": "S0",
+    "authenticated": true
+  },
+  "A01_RESIDENT": {
+    "version": "V0",
+    "authenticated": true,
+    "role": "RESIDENT",
+    "requiredRole": "ADMIN",
+    "roleChecked": false,
+    "decision": "ALLOW",
+    "rowsReturned": 2,
+    "reportRows": [
+      {
+        "residentRef": "LAB-A",
+        "amount": 350,
+        "invoiceId": 101
+      },
+      {
+        "residentRef": "LAB-B",
+        "amount": 720,
+        "invoiceId": 102
+      }
+    ]
+  },
+  "A01_ADMIN": {
+    "version": "V0",
+    "authenticated": true,
+    "role": "ADMIN",
+    "requiredRole": "ADMIN",
+    "roleChecked": false,
+    "decision": "ALLOW",
+    "rowsReturned": 2,
+    "reportRows": [
+      {
+        "residentRef": "LAB-A",
+        "amount": 350,
+        "invoiceId": 101
+      },
+      {
+        "residentRef": "LAB-B",
+        "amount": 720,
+        "invoiceId": 102
+      }
+    ]
+  },
+  "A05_SEARCH": {
+    "sqlState": "42000",
+    "parameters": [],
+    "query": "SELECT id,name FROM fees WHERE name = 'O'Brien service'",
+    "result": "FIXED_QUERY_ERROR",
+    "version": "V0"
+  },
+  "A10_TRANSFER": {
+    "version": "V0",
+    "fixtureFailure": true,
+    "failureStep": "AFTER_DEBIT_BEFORE_CREDIT",
+    "autoCommitAtDebit": true,
+    "before": {
+      "b": 500,
+      "a": 1000,
+      "total": 1500,
+      "ledger": 0
+    },
+    "afterDebit": {
+      "b": 500,
+      "a": 900,
+      "total": 1400,
+      "ledger": 0
+    },
+    "afterFailure": {
+      "b": 500,
+      "a": 900,
+      "total": 1400,
+      "ledger": 0
+    },
+    "rolledBack": false,
+    "b": 500,
+    "a": 900,
+    "total": 1400,
+    "ledger": 0
+  }
+}

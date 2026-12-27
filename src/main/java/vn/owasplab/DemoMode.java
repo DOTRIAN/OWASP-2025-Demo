@@ -5,13 +5,13 @@ public final class DemoMode {
     public static final boolean A01 = pick(false); // V0
     // public static final boolean A01 = pick(true); // V1
 
-    public static final boolean A04 = pick(true); // V0
+    public static final boolean A04 = pick(false); // V0
     // public static final boolean A04 = pick(true); // V1
 
     public static final boolean A05 = pick(false); // V0
     // public static final boolean A05 = pick(true); // V1
 
-    public static final boolean A07 = pick(true); // V0
+    public static final boolean A07 = pick(false); // V0
     // public static final boolean A07 = pick(true); // V1
 
     public static final boolean A10 = pick(false); // V0

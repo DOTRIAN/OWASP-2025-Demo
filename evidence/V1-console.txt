@@ -1,0 +1,53 @@
+PASS loopback header required
+PASS mode flags
+[RESET] scope=all modes={A04=V1, A10=V1, A01=V1, A07=V1, A05=V1}
+PASS reset all
+PASS A04 invalid registration
+[A04 V1] registered username=user01 algorithm=Argon2id salt=true stored=true
+PASS A04 register user01
+[A04 V1] registered username=user02 algorithm=Argon2id salt=true stored=true
+PASS A04 register user02
+PASS A04 duplicate username
+[A04 V1] compared stored user01/user02 hashes equal=false
+PASS A04 stored hashes compared
+[A07 V1] username=user01 role=RESIDENT verified=true rotated=true
+PASS A04 valid password
+[A07 V1] login rejected
+PASS A04 invalid password
+PASS A07 anonymous session
+[A07 V1] username=user01 role=RESIDENT verified=true rotated=true
+PASS A07 real login
+PASS A07 authenticated session persists
+[A07] logout: session invalidated
+PASS A07 logout
+PASS A07 me after logout
+[A01 V1] role=NONE required=ADMIN decision=DENY rowsReturned=0 HTTP=401
+PASS A01 anonymous denied
+[A07 V1] username=resident01 role=RESIDENT verified=true rotated=true
+PASS A01 resident login
+[A01 V1] role=RESIDENT required=ADMIN decision=DENY rowsReturned=0 HTTP=403
+PASS A01 resident policy
+[A07] logout: session invalidated
+[A07 V1] username=admin01 role=ADMIN verified=true rotated=true
+PASS A01 admin login
+[A01 V1] role=ADMIN required=ADMIN decision=ALLOW rowsReturned=2 HTTP=200
+PASS A01 admin allowed
+[A07] logout: session invalidated
+[A05 V1] query=SELECT id,name FROM fees WHERE name = ? parameterCount=1 rowId=203
+PASS A05 normal name
+[A05 V1] query=SELECT id,name FROM fees WHERE name = ? parameterCount=1 rowId=202
+PASS A05 quoted name
+PASS A05 other input not arbitrary SQL
+[RESET] scope=accounts modes={A04=V1, A10=V1, A01=V1, A07=V1, A05=V1}
+PASS reset accounts
+PASS A10 input validation
+PASS A10 insufficient balance
+PASS A10 initial balance
+[A10 V1] from=1 to=2 amount=100 before={total=1500, ledger=0, b=500, a=1000} autoCommit=false
+[A10 V1] afterDebit={total=1400, ledger=0, b=500, a=900} controlled failure before credit
+[A10 V1] afterFailure={total=1500, ledger=0, b=500, a=1000} rolledBack=true
+PASS A10 controlled failure
+PASS A10 persistent post-failure balance
+[RESET] scope=accounts modes={A04=V1, A10=V1, A01=V1, A07=V1, A05=V1}
+PASS A10 reset restores baseline
+COMPLETED 30 checks

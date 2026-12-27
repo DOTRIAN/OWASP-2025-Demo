@@ -1,0 +1,100 @@
+{
+  "A04_COMPARE": {
+    "sameSampleEqual": false,
+    "version": "V1",
+    "accounts": [
+      {
+        "algorithm": "Argon2id",
+        "username": "user01"
+      },
+      {
+        "algorithm": "Argon2id",
+        "username": "user02"
+      }
+    ],
+    "storedRows": 2
+  },
+  "A07_LOGIN": {
+    "before": "S0",
+    "authenticated": true,
+    "hadPreLoginSession": true,
+    "after": "S1",
+    "verified": true,
+    "role": "RESIDENT",
+    "version": "V1",
+    "rotated": true,
+    "username": "user01"
+  },
+  "A01_RESIDENT": {
+    "version": "V1",
+    "authenticated": true,
+    "role": "RESIDENT",
+    "requiredRole": "ADMIN",
+    "roleChecked": true,
+    "decision": "DENY",
+    "rowsReturned": 0,
+    "reportRows": []
+  },
+  "A01_ADMIN": {
+    "version": "V1",
+    "authenticated": true,
+    "role": "ADMIN",
+    "requiredRole": "ADMIN",
+    "roleChecked": true,
+    "decision": "ALLOW",
+    "rowsReturned": 2,
+    "reportRows": [
+      {
+        "amount": 350,
+        "invoiceId": 101,
+        "residentRef": "LAB-A"
+      },
+      {
+        "amount": 720,
+        "invoiceId": 102,
+        "residentRef": "LAB-B"
+      }
+    ]
+  },
+  "A05_SEARCH": {
+    "result": "EXACT_MATCH",
+    "version": "V1",
+    "row": {
+      "name": "O'Brien service",
+      "id": 202
+    },
+    "parameters": [
+      "O'Brien service"
+    ],
+    "query": "SELECT id,name FROM fees WHERE name = ?"
+  },
+  "A10_TRANSFER": {
+    "version": "V1",
+    "fixtureFailure": true,
+    "failureStep": "AFTER_DEBIT_BEFORE_CREDIT",
+    "autoCommitAtDebit": false,
+    "before": {
+      "total": 1500,
+      "ledger": 0,
+      "b": 500,
+      "a": 1000
+    },
+    "afterDebit": {
+      "total": 1400,
+      "ledger": 0,
+      "b": 500,
+      "a": 900
+    },
+    "afterFailure": {
+      "total": 1500,
+      "ledger": 0,
+      "b": 500,
+      "a": 1000
+    },
+    "rolledBack": true,
+    "total": 1500,
+    "ledger": 0,
+    "b": 500,
+    "a": 1000
+  }
+}

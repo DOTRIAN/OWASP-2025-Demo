@@ -1,0 +1,3 @@
+user01 | SHA-256 | [hash omitted]
+user02 | SHA-256 | [hash omitted]
+sameSampleEqual=true

@@ -1,0 +1,3 @@
+user01 | Argon2id | [hash omitted]
+user02 | Argon2id | [hash omitted]
+sameSampleEqual=false
