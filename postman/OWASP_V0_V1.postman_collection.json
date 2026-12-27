@@ -1,0 +1,227 @@
+{
+  "info": {
+    "name": "OWASP 5 nhóm – cùng request V0/V1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Chỉ localhost với fixture cố định. Gửi cùng request trước và sau khi đổi source DemoMode.java. Không dùng hệ thống thật."
+  },
+  "item": [
+    {
+      "name": "00 - Kiểm tra V0/V1",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Lab-Demo",
+            "value": "fixed-fixture",
+            "type": "text"
+          }
+        ],
+        "url": "http://127.0.0.1:8080/lab/modes",
+        "description": "Xem phiên bản đang chạy từng nhóm."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "[\"A01\",\"A04\",\"A05\",\"A07\",\"A10\"].forEach(g => pm.test(g + \" đúng phiên bản dự kiến\", () => pm.expect(j[g]).to.eql(pm.collectionVariables.get(\"expected_\" + g))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A01 - Access Control",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Lab-Demo",
+            "value": "fixed-fixture",
+            "type": "text"
+          }
+        ],
+        "url": "http://127.0.0.1:8080/lab/a01",
+        "description": "Policy fixture, không phải chức năng admin thật."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "const v1 = j.version === \"V1\";",
+              "pm.test(\"Khớp phiên bản dự kiến (A01)\", () => pm.expect(j.version).to.eql(pm.collectionVariables.get(\"expected_A01\")));",
+              "pm.test(\"Version hợp lệ\", () => pm.expect([\"V0\", \"V1\"]).to.include(j.version));",
+              "pm.test(\"Kết quả đúng với \" + j.version, () => { pm.expect(pm.response.code).to.eql(v1 ? 403 : 200); pm.expect(j.decision).to.eql(v1 ? \"DENY\" : \"ALLOW\"); });",
+              "pm.test(\"Dữ liệu báo cáo thật từ fixture H2\", () => { pm.expect(j.roleChecked).to.eql(v1); pm.expect(j.rowsReturned).to.eql(v1 ? 0 : 2); pm.expect(j.reportRows.map(r=>r.invoiceId)).to.eql(v1 ? [] : [101,102]); });",
+              "console.log(j.version, pm.response.code, j);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A04 - Cryptographic Failures",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Lab-Demo",
+            "value": "fixed-fixture",
+            "type": "text"
+          }
+        ],
+        "url": "http://127.0.0.1:8080/lab/a04",
+        "description": "Băm thật cùng chuỗi giả cố định. Response hiển thị hash1 và hash2 để đối chiếu; không phải mật khẩu thật."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "const v1 = j.version === \"V1\";",
+              "pm.test(\"Khớp phiên bản dự kiến (A04)\", () => pm.expect(j.version).to.eql(pm.collectionVariables.get(\"expected_A04\")));",
+              "pm.test(\"Version hợp lệ\", () => pm.expect([\"V0\", \"V1\"]).to.include(j.version));",
+              "pm.test(\"Kết quả đúng với \" + j.version, () => { pm.expect(pm.response.code).to.eql(200); pm.expect(j.sameSampleEqual).to.eql(!v1); pm.expect(j.verified).to.eql(true); });",
+              "pm.test(\"Thuật toán, salt và sai mẫu\", () => { pm.expect(j.algorithm).to.eql(v1 ? \"Argon2id\" : \"SHA-256\"); pm.expect(j.salt).to.eql(v1); pm.expect(j.wrongSampleRejected).to.eql(true); });",
+              "pm.test(\"Đối chiếu hash thực tế\", () => { pm.expect(j.sample).to.eql(\"synthetic-demo-sample\"); pm.expect(j.hash1 === j.hash2).to.eql(!v1); pm.expect((v1 ? /^\\$argon2id\\$/ : /^[0-9a-f]{64}$/).test(j.hash1)).to.eql(true); pm.expect((v1 ? /^\\$argon2id\\$/ : /^[0-9a-f]{64}$/).test(j.hash2)).to.eql(true); });",
+              "console.log(j.version, pm.response.code, j);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A05 - Injection boundary",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Lab-Demo",
+            "value": "fixed-fixture",
+            "type": "text"
+          }
+        ],
+        "url": "http://127.0.0.1:8080/lab/a05",
+        "description": "Truy vấn H2 cố định; không có dữ liệu SQL từ request."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "const v1 = j.version === \"V1\";",
+              "pm.test(\"Khớp phiên bản dự kiến (A05)\", () => pm.expect(j.version).to.eql(pm.collectionVariables.get(\"expected_A05\")));",
+              "pm.test(\"Version hợp lệ\", () => pm.expect([\"V0\", \"V1\"]).to.include(j.version));",
+              "pm.test(\"Kết quả đúng với \" + j.version, () => { pm.expect(pm.response.code).to.eql(v1 ? 200 : 500); if(v1) pm.expect(j.id).to.eql(202); else pm.expect(j.result).to.eql(\"FIXED_QUERY_ERROR\"); });",
+              "pm.test(\"Đối chiếu truy vấn và bản ghi\", () => { pm.expect(j.fixture.id).to.eql(202); pm.expect(j.fixture.name).to.eql(\"O'Brien service\"); if (v1) { pm.expect(j.query).to.eql(\"SELECT id,name FROM fees WHERE name = ?\"); pm.expect(j.parameters).to.eql([j.fixture.name]); pm.expect(j.row.id).to.eql(j.fixture.id); pm.expect(j.row.name).to.eql(j.fixture.name); } else { pm.expect(j.parameters).to.eql([]); pm.expect(j.sqlState).to.eql(\"42000\"); } });",
+              "console.log(j.version, pm.response.code, j);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A07 - Session lifecycle",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Lab-Demo",
+            "value": "fixed-fixture",
+            "type": "text"
+          }
+        ],
+        "url": "http://127.0.0.1:8080/lab/a07",
+        "description": "Session thực không xác thực người dùng; luôn dọn dẹp."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "const v1 = j.version === \"V1\";",
+              "pm.test(\"Khớp phiên bản dự kiến (A07)\", () => pm.expect(j.version).to.eql(pm.collectionVariables.get(\"expected_A07\")));",
+              "pm.test(\"Version hợp lệ\", () => pm.expect([\"V0\", \"V1\"]).to.include(j.version));",
+              "pm.test(\"Kết quả đúng với \" + j.version, () => { pm.expect(pm.response.code).to.eql(200); pm.expect(j.rotated).to.eql(v1); pm.expect(j.invalidated).to.eql(true); });",
+              "pm.test(\"Phiên tượng trưng S0/S1\", () => { pm.expect(j.before).to.eql(\"S0\"); pm.expect(j.after).to.eql(v1 ? \"S1\" : \"S0\"); });",
+              "pm.test(\"ID thực của session lab đã hủy\", () => { pm.expect(typeof j.sessionIdBefore).to.eql(\"string\"); pm.expect(j.sessionIdBefore.length>0).to.eql(true); pm.expect(j.sessionIdAfter.length>0).to.eql(true); pm.expect(j.sessionIdBefore === j.sessionIdAfter).to.eql(!v1); pm.expect(j.display).to.eql(\"RETIRED_LAB_IDS_ONLY\"); });",
+              "console.log(j.version, pm.response.code, j);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A10 - Transaction rollback",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Lab-Demo",
+            "value": "fixed-fixture",
+            "type": "text"
+          }
+        ],
+        "url": "http://127.0.0.1:8080/lab/a10",
+        "description": "Lỗi cố định và DB H2 tạm; HTTP 503 đúng cho cả hai phiên bản."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "const v1 = j.version === \"V1\";",
+              "pm.test(\"Khớp phiên bản dự kiến (A10)\", () => pm.expect(j.version).to.eql(pm.collectionVariables.get(\"expected_A10\")));",
+              "pm.test(\"Version hợp lệ\", () => pm.expect([\"V0\", \"V1\"]).to.include(j.version));",
+              "pm.test(\"Kết quả đúng với \" + j.version, () => { pm.expect(pm.response.code).to.eql(503); pm.expect(j.total).to.eql(v1 ? 1500 : 1400); pm.expect(j.rolledBack).to.eql(v1); });",
+              "pm.test(\"Số dư và ledger\", () => { pm.expect(j.a).to.eql(v1 ? 1000 : 900); pm.expect(j.b).to.eql(500); pm.expect(j.ledger).to.eql(0); });",
+              "pm.test(\"Snapshot từng bước từ H2\", () => { pm.expect(j.before.total).to.eql(1500); pm.expect(j.afterDebit.a).to.eql(900); pm.expect(j.afterDebit.total).to.eql(1400); pm.expect(j.afterFailure.a).to.eql(v1 ? 1000 : 900); pm.expect(j.afterFailure.total).to.eql(v1 ? 1500 : 1400); pm.expect(j.afterFailure.ledger).to.eql(0); pm.expect(j.autoCommitAtDebit).to.eql(!v1); pm.expect(j.failureStep).to.eql(\"AFTER_DEBIT_BEFORE_CREDIT\"); });",
+              "console.log(j.version, pm.response.code, j);"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "expected_A01",
+      "value": "V0",
+      "type": "string"
+    },
+    {
+      "key": "expected_A04",
+      "value": "V0",
+      "type": "string"
+    },
+    {
+      "key": "expected_A05",
+      "value": "V0",
+      "type": "string"
+    },
+    {
+      "key": "expected_A07",
+      "value": "V0",
+      "type": "string"
+    },
+    {
+      "key": "expected_A10",
+      "value": "V0",
+      "type": "string"
+    }
+  ]
+}
